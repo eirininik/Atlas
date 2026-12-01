@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Book Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Newsreader:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f4;--surf:#fff;--ink:#14232e;--mute:#5d6e79;--line:#d3dde2;--sea:#dce8ec;--land:#bfd2d6;--acc:#1f6f78;--pin:#d98e00;--plum:#7a3e65;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a21;--surf:#17252e;--ink:#e6eef1;--mute:#93a6b0;--line:#2a3d48;--sea:#12212a;--land:#27424b;--acc:#52b6c1;--pin:#f0b429;--plum:#c98ab4}}
+:root[data-theme="dark"]{--bg:#0f1a21;--surf:#17252e;--ink:#e6eef1;--mute:#93a6b0;--line:#2a3d48;--sea:#12212a;--land:#27424b;--acc:#52b6c1;--pin:#f0b429;--plum:#c98ab4}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Newsreader,Georgia,serif}
+h1,h2,h3,button,label,.sans{font-family:"Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding:18px 0 8px}
+h1{font-size:clamp(2.2rem,6vw,3.6rem);line-height:1;margin:0;letter-spacing:-.03em}
+.sub{color:var(--mute);margin:6px 0 0}
+.stats{display:flex;gap:22px;flex-wrap:wrap}.stats b{display:block;font:700 1.7rem "Bricolage Grotesque",sans-serif;color:var(--acc)}.stats span{color:var(--mute);font-size:.85rem}
+section{margin-top:34px}h2{font-size:1.35rem;margin:0 0 12px;letter-spacing:-.01em}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:16px}
+.mapwrap{padding:0;overflow:hidden}
+svg.map{display:block;width:100%;height:auto;background:var(--sea)}
+.land{fill:var(--land)}.grat{stroke:var(--line);stroke-width:.25;fill:none}
+.pin{fill:var(--pin);stroke:var(--surf);stroke-width:.6;cursor:pointer;opacity:.92}.pin.sel{stroke:var(--ink);stroke-width:1}
+.pin:focus{outline:none;stroke:var(--ink);stroke-width:1.2}
+.maplist{padding:14px 16px;border-top:1px solid var(--line);min-height:64px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.row{display:grid;grid-template-columns:120px 1fr 28px;gap:8px;align-items:center;margin:6px 0;font-size:.95rem}
+.row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track{background:var(--bg);border-radius:4px;height:14px}.fill{height:100%;border-radius:4px;background:var(--acc)}
+.fill.p{background:var(--plum)}.row .v{text-align:right;color:var(--mute)}
+.cols{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:8px}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.85rem}
+.col i{display:block;width:100%;max-width:56px;background:var(--pin);border-radius:4px 4px 0 0}.col em{font-style:normal;color:var(--mute)}
+.empty{color:var(--mute);margin:0}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mute)}
+input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-width:0}
+button{font-weight:500;cursor:pointer;border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:6px;padding:8px 12px;font-size:.95rem}
+button.go{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:700}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.stars button{border:0;background:none;padding:0 1px;font-size:1.15rem;color:var(--line);line-height:1}.stars button.on{color:var(--pin)}
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.rec h3{margin:0;font-size:1.05rem}.rec p{margin:4px 0 8px}.why{color:var(--mute);font-size:.92rem}
+.tag{display:inline-block;font:500 .78rem "Bricolage Grotesque",sans-serif;background:var(--sea);padding:2px 8px;border-radius:99px;margin-right:4px}
+.match{float:right;font:700 .9rem "Bricolage Grotesque",sans-serif;color:var(--acc)}
+.shelf{display:grid;gap:10px}.book{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:start}
+.cov{position:relative;display:block;width:56px;height:84px;padding:0;border:0;border-radius:2px 6px 6px 2px;overflow:hidden;box-shadow:inset 3px 0 0 rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.25);flex:none}
+.cov img{width:100%;height:100%;object-fit:cover;display:block}
+.gen{background:hsl(var(--h) 38% 32%);color:#fff;text-align:left;padding:6px 5px 5px 9px;display:flex;flex-direction:column;justify-content:space-between;font-family:"Bricolage Grotesque",system-ui,sans-serif;cursor:pointer}
+div.gen{cursor:default}
+.gen span{font-weight:700;font-size:.62rem;line-height:1.1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+.gen small{font-size:.5rem;opacity:.8;line-height:1.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rec{overflow:hidden}.rec .cov{float:left;margin:0 12px 4px 0}
+.book h3{margin:0;font-size:1.05rem}.meta{color:var(--mute);font-size:.9rem}
+.x{color:var(--mute);border:0;background:none;font-size:.85rem;text-decoration:underline}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.imp{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.paste{margin-top:8px}.paste summary{cursor:pointer;color:var(--acc)}.paste textarea{display:block;width:100%;margin:8px 0;font:.9rem ui-monospace,monospace;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+#imsg{margin:8px 0 0}#imsg:empty{display:none}
+@media(max-width:520px){.row{grid-template-columns:90px 1fr 24px}.book{grid-template-columns:auto 1fr}.book>div:last-child{grid-column:1/-1;text-align:left!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><h1>Book Atlas</h1><p class="sub">Every book you read, placed where its author comes from.</p></div>
+ <div class="stats" id="stats"></div>
+</header>
+
+<section class="card">
+ <h2>Add a book</h2>
+ <form id="f">
+  <label>Title<input name="title" required></label>
+  <label>Author<input name="author" required></label>
+  <label>Author’s country<input name="country" list="cl" required placeholder="Start typing…"></label>
+  <label>Category<select name="genre"></select></label>
+  <label>Status<select name="status"><option value="read">Read</option><option value="want">Want to read</option></select></label>
+  <label>Year finished<input name="year" type="number" min="1900" max="2100"></label>
+  <label>Rating<select name="rating"><option value="5">★★★★★</option><option value="4" selected>★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></label>
+  <label>ISBN (optional, for cover)<input name="isbn" inputmode="numeric" placeholder="9780141439518"></label>
+  <button class="go" type="submit">Add book</button>
+ </form>
+ <datalist id="cl"></datalist>
+ <div class="imp"><div><b class="sans">Import from CSV</b><div class="meta">Needs title, author and country columns. Category, status, year and rating are optional.</div></div><label class="file">Choose a CSV file<input id="csvfile" type="file" accept=".csv,text/csv,text/plain"></label></div>
+ <details class="paste"><summary>Or paste CSV text</summary><textarea id="csvtxt" rows="4" placeholder="title,author,country,category,status,year,rating"></textarea><button id="csvgo" type="button">Import pasted rows</button></details>
+ <p id="imsg" class="meta" role="status"></p>
+</section>
+
+<section>
+ <h2>Your reading map</h2>
+ <div class="card mapwrap">
+  <svg class="map" id="map" viewBox="0 0 360 180" role="img" aria-label="World map with a pin for each country you have read"></svg>
+  <div class="maplist" id="maplist"></div>
+ </div>
+</section>
+
+<section>
+ <h2>Your reading in charts</h2>
+ <div class="grid">
+  <div class="card"><h3>Categories read</h3><div id="ch-g"></div></div>
+  <div class="card"><h3>Books per country</h3><div id="ch-c"></div></div>
+  <div class="card"><h3>Books read per year</h3><div id="ch-y"></div></div>
+ </div>
+</section>
+
+<section>
+ <h2>What to read next</h2>
+ <div class="recs" id="recs"></div>
+</section>
+
+<section>
+ <h2>Your shelf</h2>
+ <div class="tabs"><button data-t="read" aria-pressed="true">Read</button><button data-t="want" aria-pressed="false">Want to read</button></div>
+ <div class="shelf" id="shelf"></div>
+</section>
+</main>
+
+<script>
+const YEAR=new Date().getFullYear();
+const GENRES=["Literary Fiction","Sci-Fi","Fantasy","Mystery","Historical Fiction","Horror","Romance","Memoir","Non-fiction","Classics","Young Adult","Children’s"];
+const CO={};"United States:38,-97;Canada:56,-106;Mexico:23,-102;Cuba:22,-79;Jamaica:18,-77;Haiti:19,-72;Colombia:4,-73;Brazil:-10,-52;Argentina:-34,-64;Chile:-30,-71;Peru:-10,-75;United Kingdom:54,-2;Ireland:53,-8;Iceland:65,-18;France:46,2;Spain:40,-4;Portugal:39,-8;Italy:42,12;Germany:51,10;Austria:47.5,14;Netherlands:52,5;Denmark:56,10;Sweden:62,15;Norway:61,9;Finland:64,26;Poland:52,19;Czech Republic:49.8,15.5;Hungary:47,19;Greece:39,22;Ukraine:49,32;Russia:60,90;Turkey:39,35;Egypt:26,30;Morocco:32,-6;Algeria:28,2;Nigeria:9,8;Ghana:8,-1;Ethiopia:9,40;Kenya:0,38;Zimbabwe:-19,30;South Africa:-30,25;Israel:31,35;Lebanon:34,36;Iraq:33,44;Iran:32,53;Afghanistan:33,66;Pakistan:30,70;India:21,78;China:35,103;South Korea:36,128;Japan:36,138;Vietnam:16,107;Australia:-25,134;New Zealand:-41,173".split(";").forEach(s=>{const[n,c]=s.split(":");CO[n]=c.split(",").map(Number)});
+const LAND=[[[-168,66],[-150,71],[-125,70],[-95,72],[-80,68],[-62,60],[-55,50],[-67,44],[-76,35],[-81,25],[-97,26],[-97,18],[-87,21],[-83,9],[-78,8],[-95,16],[-105,20],[-117,32],[-124,40],[-125,49],[-140,60]],
+[[-78,8],[-62,11],[-50,0],[-35,-6],[-40,-22],[-48,-28],[-58,-38],[-66,-46],[-70,-54],[-75,-48],[-72,-30],[-70,-18],[-81,-5]],
+[[-10,36],[-9,43],[-2,48],[4,52],[10,56],[10,63],[20,70],[40,68],[70,73],[110,77],[140,72],[170,70],[180,66],[160,58],[155,50],[142,46],[135,35],[122,30],[122,40],[110,20],[105,10],[100,2],[98,16],[90,22],[78,8],[72,20],[58,25],[50,29],[44,13],[35,28],[36,36],[27,37],[22,37],[12,38],[8,44],[-5,36]],
+[[-17,21],[-10,35],[10,37],[32,31],[43,12],[51,12],[40,-5],[40,-15],[33,-26],[20,-35],[12,-17],[9,4],[-8,4],[-17,14]],
+[[114,-22],[130,-12],[142,-11],[153,-26],[146,-39],[135,-35],[115,-34]],
+[[-55,60],[-20,70],[-20,82],[-60,82],[-70,76]],
+[[-8,50],[-3,58],[1,53],[-3,50]]];
+const CAT="Things Fall Apart|Chinua Achebe|Nigeria|Historical Fiction;Half of a Yellow Sun|Chimamanda Ngozi Adichie|Nigeria|Historical Fiction;One Hundred Years of Solitude|Gabriel García Márquez|Colombia|Literary Fiction;The Left Hand of Darkness|Ursula K. Le Guin|United States|Sci-Fi;Solaris|Stanisław Lem|Poland|Sci-Fi;The Three-Body Problem|Liu Cixin|China|Sci-Fi;Roadside Picnic|Arkady & Boris Strugatsky|Russia|Sci-Fi;The Master and Margarita|Mikhail Bulgakov|Russia|Literary Fiction;The Name of the Rose|Umberto Eco|Italy|Mystery;The Girl with the Dragon Tattoo|Stieg Larsson|Sweden|Mystery;Smilla’s Sense of Snow|Peter Høeg|Denmark|Mystery;Out|Natsuo Kirino|Japan|Mystery;The Shadow of the Wind|Carlos Ruiz Zafón|Spain|Historical Fiction;Wolf Hall|Hilary Mantel|United Kingdom|Historical Fiction;The God of Small Things|Arundhati Roy|India|Literary Fiction;The Kite Runner|Khaled Hosseini|Afghanistan|Literary Fiction;Persepolis|Marjane Satrapi|Iran|Memoir;Born a Crime|Trevor Noah|South Africa|Memoir;Educated|Tara Westover|United States|Memoir;Guns, Germs, and Steel|Jared Diamond|United States|Non-fiction;Convenience Store Woman|Sayaka Murata|Japan|Literary Fiction;The Vegetarian|Han Kang|South Korea|Literary Fiction;Piranesi|Susanna Clarke|United Kingdom|Fantasy;A Wizard of Earthsea|Ursula K. Le Guin|United States|Fantasy;The Last Wish|Andrzej Sapkowski|Poland|Fantasy;Pedro Páramo|Juan Rulfo|Mexico|Literary Fiction;Beloved|Toni Morrison|United States|Historical Fiction;Let the Right One In|John Ajvide Lindqvist|Sweden|Horror;Ring|Koji Suzuki|Japan|Horror;Station Eleven|Emily St. John Mandel|Canada|Sci-Fi;Alias Grace|Margaret Atwood|Canada|Historical Fiction;The Hour of the Star|Clarice Lispector|Brazil|Literary Fiction;The Yacoubian Building|Alaa Al Aswany|Egypt|Literary Fiction;The Book Thief|Markus Zusak|Australia|Historical Fiction;A Grain of Wheat|Ngũgĩ wa Thiong’o|Kenya|Historical Fiction;Normal People|Sally Rooney|Ireland|Romance;Americanah|Chimamanda Ngozi Adichie|Nigeria|Literary Fiction;Persuasion|Jane Austen|United Kingdom|Romance;Where the Crawdads Sing|Delia Owens|United States|Romance;Kindred|Octavia E. Butler|United States|Sci-Fi".split(";").map(s=>{const[t,a,c,g]=s.split("|");return{t,a,c,g}});
+const SEED="Dune|Frank Herbert|United States|Sci-Fi|5|2024;Neuromancer|William Gibson|United States|Sci-Fi|4|2026;Pride and Prejudice|Jane Austen|United Kingdom|Romance|4|2023;Norwegian Wood|Haruki Murakami|Japan|Literary Fiction|4|2025;The Stranger|Albert Camus|France|Literary Fiction|5|2024;Anna Karenina|Leo Tolstoy|Russia|Literary Fiction|5|2022;Sapiens|Yuval Noah Harari|Israel|Non-fiction|4|2025;The Alchemist|Paulo Coelho|Brazil|Literary Fiction|3|2023;Gone Girl|Gillian Flynn|United States|Mystery|3|2026;Kafka on the Shore|Haruki Murakami|Japan|Fantasy|5|2025".split(";").map((s,i)=>{const[title,author,country,genre,r,y]=s.split("|");return{id:i+1,title,author,country,genre,rating:+r,year:+y,status:"read"}});
+
+let books=[],tab="read",selC=null;
+try{const s=localStorage.getItem("book-atlas");books=s?JSON.parse(s):SEED}catch(e){books=SEED}
+const save=()=>{try{localStorage.setItem("book-atlas",JSON.stringify(books))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=id=>document.getElementById(id);
+const count=(arr,k)=>arr.reduce((m,b)=>(m[b[k]]=(m[b[k]]||0)+1,m),{});
+const stars=(n,id)=>`<span class="stars" aria-label="${n} of 5 stars">${[1,2,3,4,5].map(i=>`<button data-r="${i}" data-id="${id}" class="${i<=n?"on":""}" aria-label="${i} star">★</button>`).join("")}</span>`;
+
+function bars(el,obj,cls){const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+ if(!e.length){$(el).innerHTML='<p class="empty">Mark a book as read to see this chart.</p>';return}
+ const mx=e[0][1];$(el).innerHTML=e.slice(0,10).map(([k,v])=>`<div class="row"><span class="n" title="${esc(k)}">${esc(k)}</span><div class="track"><div class="fill ${cls}" style="width:${v/mx*100}%"></div></div><span class="v">${v}</span></div>`).join("")}
+
+function map(read){
+ const X=lon=>lon+180,Y=lat=>90-lat;
+ let s=[-60,-30,0,30,60].map(a=>`<path class="grat" d="M0 ${Y(a)}H360"/>`).join("")+[-150,-120,-90,-60,-30,0,30,60,90,120,150].map(a=>`<path class="grat" d="M${X(a)} 0V180"/>`).join("");
+ s+=LAND.map(p=>`<path class="land" d="M${p.map(([x,y])=>X(x)+" "+Y(y)).join("L")}Z"/>`).join("");
+ const cnt=count(read,"country");
+ s+=Object.entries(cnt).map(([c,n])=>{const p=CO[c];if(!p)return"";return`<circle class="pin ${c===selC?"sel":""}" data-c="${esc(c)}" tabindex="0" role="button" aria-label="${esc(c)}: ${n} book${n>1?"s":""}" cx="${X(p[1])}" cy="${Y(p[0])}" r="${2.2+Math.sqrt(n)*1.8}"><title>${esc(c)} (${n})</title></circle>`}).join("");
+ $("map").innerHTML=s;
+ const list=selC?read.filter(b=>b.country===selC):[];
+ $("maplist").innerHTML=selC?`<b class="sans">${esc(selC)}</b> — ${list.map(b=>`<em>${esc(b.title)}</em> by ${esc(b.author)}`).join("; ")||"no books yet"}`:
+  `<p class="empty">${read.length?"Select a pin to see the books from that country.":"Add a book to place your first pin."}</p>`}
+
+function recs(){
+ const read=books.filter(b=>b.status==="read"),el=$("recs");
+ if(!read.length){el.innerHTML='<p class="empty">Rate a few books you’ve read and suggestions will appear here.</p>';return}
+ const gs={},cs={};read.filter(b=>b.rating>0).forEach(b=>{(gs[b.genre]=gs[b.genre]||[]).push(b.rating);(cs[b.country]=cs[b.country]||[]).push(b.rating)});
+ const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,shelf=new Set(books.map(b=>b.title.toLowerCase())),seen=new Set(books.map(b=>b.country));
+ const out=CAT.filter(c=>!shelf.has(c.t.toLowerCase())).map(c=>{let s=gs[c.g]?avg(gs[c.g]):2.4,why=[];
+  if(gs[c.g])why.push(avg(gs[c.g])>=4?`You rate ${c.g} highly (avg ${avg(gs[c.g]).toFixed(1)}★)`:`You’ve read ${gs[c.g].length} ${c.g} book${gs[c.g].length>1?"s":""}`);else why.push(`A new category to explore`);
+  if(cs[c.c]&&avg(cs[c.c])>=4){s+=.6;why.push(`You loved authors from ${c.c}`)}
+  if(!seen.has(c.c)){s+=.9;why.push(`Adds ${c.c} to your map`)}
+  return{...c,s,why}}).sort((a,b)=>b.s-a.s).slice(0,6);
+ el.innerHTML=out.map(r=>`<div class="card rec">${cov({title:r.t,author:r.a})}<span class="match">${Math.min(99,Math.round(r.s/6*100))}%</span><h3>${esc(r.t)}</h3><p class="meta">${esc(r.a)}</p><p><span class="tag">${esc(r.g)}</span><span class="tag">${esc(r.c)}</span></p><p class="why">${r.why.join(". ")}.</p><button data-want="${esc(r.t)}">Add to want-to-read</button></div>`).join("")}
+
+function shelf(){
+ const l=books.filter(b=>b.status===tab).sort((a,b)=>(b.year||0)-(a.year||0));
+ $("shelf").innerHTML=l.length?l.map(b=>`<div class="card book">${cov(b,b.id)}<div><h3>${esc(b.title)}</h3><div class="meta">${esc(b.author)} · ${esc(b.country)} · ${esc(b.genre)}${b.year?" · "+b.year:""}</div></div><div style="text-align:right">${stars(b.rating||0,b.id)}<br>${tab==="want"?`<button data-done="${b.id}">Mark as read</button> `:""}${b.cover?`<button class="x" data-nocov="${b.id}">Remove cover</button> `:""}<button class="x" data-del="${b.id}">Remove</button></div></div>`).join(""):`<p class="empty">${tab==="read"?"No books read yet. Add one above.":"Nothing queued. Add books from your recommendations."}</p>`}
+
+function render(){
+ const read=books.filter(b=>b.status==="read");
+ $("stats").innerHTML=`<div><b>${read.length}</b><span>books read</span></div><div><b>${new Set(read.map(b=>b.country)).size}</b><span>countries</span></div><div><b>${(()=>{const q=read.filter(b=>b.rating>0);return q.length?(q.reduce((s,b)=>s+b.rating,0)/q.length).toFixed(1):"–"})()}</b><span>avg rating</span></div>`;
+ map(read);bars("ch-g",count(read,"genre"));bars("ch-c",count(read,"country"),"p");
+ const y=count(read.filter(b=>b.year),"year"),ks=Object.keys(y).sort(),mx=Math.max(1,...Object.values(y));
+ $("ch-y").innerHTML=ks.length?`<div class="cols">${ks.map(k=>`<div class="col"><em>${y[k]}</em><i style="height:${y[k]/mx*82}%"></i><em>${k}</em></div>`).join("")}</div>`:'<p class="empty">Add a finish year to see this chart.</p>';
+ recs();shelf();save();document.querySelectorAll("img.ol:not([src])").forEach(olFb)}
+
+$("f").year.value=YEAR;
+$("f").genre.innerHTML=GENRES.map(g=>`<option>${g}</option>`).join("");
+$("cl").innerHTML=Object.keys(CO).sort().map(c=>`<option value="${c}">`).join("");
+$("f").addEventListener("submit",e=>{e.preventDefault();const f=e.target,c=f.country.value.trim();
+ const match=Object.keys(CO).find(k=>k.toLowerCase()===c.toLowerCase());
+ if(!match){f.country.setCustomValidity("Pick a country from the list");f.country.reportValidity();setTimeout(()=>f.country.setCustomValidity(""),2000);return}
+ const want=f.status.value==="want";
+ books.push({id:Date.now(),title:f.title.value.trim(),author:f.author.value.trim(),country:match,genre:f.genre.value,status:f.status.value,rating:want?0:+f.rating.value,year:want?0:+f.year.value||YEAR,isbn:f.isbn.value.replace(/[^0-9Xx]/g,"")});
+ tab=f.status.value;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===tab));
+ f.title.value=f.author.value=f.country.value=f.isbn.value="";render()});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-r],[data-del],[data-done],[data-want],[data-t],.pin");if(!t)return;
+ if(t.dataset.r){const b=books.find(x=>x.id==t.dataset.id);if(b){b.rating=+t.dataset.r;render()}}
+ else if(t.dataset.del){books=books.filter(x=>x.id!=t.dataset.del);render()}
+ else if(t.dataset.done){const b=books.find(x=>x.id==t.dataset.done);b.status="read";b.year=YEAR;b.rating=b.rating||4;render()}
+ else if(t.dataset.want){const c=CAT.find(x=>x.t===t.dataset.want);books.push({id:Date.now(),title:c.t,author:c.a,country:c.c,genre:c.g,status:"want",rating:0,year:0});render()}
+ else if(t.dataset.t){tab=t.dataset.t;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-pressed",b===t));shelf()}
+ else if(t.classList.contains("pin")){selC=selC===t.dataset.c?null:t.dataset.c;render()}});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("pin")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}))}});
+function parseCSV(t){t=t.replace(/^\uFEFF/,"");const first=t.split(/\r?\n/)[0]||"";const d=[",",";","\t"].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+ const rows=[];let r=[],f="",q=false;
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c=='"')q=true;else if(c===d){r.push(f);f=""}
+  else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;r.push(f);f="";rows.push(r);r=[]}else f+=c}
+ if(f||r.length){r.push(f);rows.push(r)}
+ return rows.filter(x=>x.some(v=>v.trim()))}
+const ALIAS={"usa":"United States","us":"United States","united states of america":"United States","uk":"United Kingdom","england":"United Kingdom","scotland":"United Kingdom","wales":"United Kingdom","great britain":"United Kingdom","korea":"South Korea","czechia":"Czech Republic","russian federation":"Russia"};
+function importCSV(text){const out=$("imsg"),rows=parseCSV(text);
+ if(rows.length<2){out.textContent="No rows found. The first line must be a header row, followed by at least one book.";return}
+ const h=rows.shift().map(x=>x.trim().toLowerCase()),ix=(...n)=>h.findIndex(x=>n.includes(x));
+ const iT=ix("title","book","name"),iA=ix("author","writer"),iC=ix("country","author country","author’s country","nationality"),iG=ix("category","genre"),iS=ix("status","shelf","exclusive shelf"),iY=ix("year","year finished","year read","date read"),iR=ix("rating","my rating","stars"),iI=ix("isbn13","isbn");
+ const miss=[[iT,"title"],[iA,"author"],[iC,"country"]].filter(x=>x[0]<0).map(x=>x[1]);
+ if(miss.length){out.textContent="Missing column: "+miss.join(", ")+". Found: "+h.join(", ")+".";return}
+ const lc={};Object.keys(CO).forEach(k=>lc[k.toLowerCase()]=k);
+ const have=new Set(books.map(b=>(b.title+"|"+b.author).toLowerCase()));
+ let added=0,dup=0;const bad=[];
+ rows.forEach((r,n)=>{const g=i=>i<0?"":(r[i]||"").trim(),title=g(iT),author=g(iA),cr=g(iC).toLowerCase(),country=lc[cr]||lc[(ALIAS[cr]||"").toLowerCase()];
+  if(!title||!author){bad.push("row "+(n+2)+": missing title or author");return}
+  if(!country){bad.push("row "+(n+2)+": “"+g(iC)+"” isn’t a supported country");return}
+  const key=(title+"|"+author).toLowerCase();if(have.has(key)){dup++;return}have.add(key);
+  const want=/want|to-read|tbr|unread|queue/i.test(g(iS)),ym=g(iY).match(/\d{4}/),rt=Math.round(parseFloat(g(iR)));
+  const genre=GENRES.find(x=>x.toLowerCase()===g(iG).toLowerCase())||g(iG)||"Literary Fiction";
+  books.push({id:Date.now()+added,title,author,country,genre,status:want?"want":"read",rating:want?0:(rt>=1&&rt<=5?rt:0),year:want?0:(ym?+ym[0]:0),isbn:g(iI).replace(/[^0-9Xx]/g,"")});added++});
+ out.textContent="Imported "+added+" book"+(added===1?"":"s")+(dup?"; skipped "+dup+" already on your shelf":"")+(bad.length?"; skipped "+bad.length+" with problems ("+bad.slice(0,3).join("; ")+(bad.length>3?"…":"")+")":"")+".";
+ if(added)render()}
+$("csvfile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{importCSV(String(rd.result));e.target.value=""};rd.readAsText(f)});
+$("csvgo").addEventListener("click",()=>{importCSV($("csvtxt").value);});
+function hue(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h}
+function cov(b,id){const lab=esc(b.title);
+ if(b.cover)return `<button class="cov" data-cov="${id}" title="Change cover" aria-label="Change cover for ${lab}"><img src="${b.cover}" alt="Cover of ${lab}"></button>`;
+ const st=`style="--h:${hue(b.title+(b.author||""))}"`,inner=`<span>${lab}</span><small>${esc(b.author||"")}</small>`+`<img class="ol" data-t="${lab}" data-a="${esc(b.author||"")}" ${b.isbn?`src="https://covers.openlibrary.org/b/isbn/${b.isbn}-M.jpg?default=false"`:""} alt="" referrerpolicy="no-referrer" onerror="olFb(this)" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`;
+ return id?`<button class="cov gen" ${st} data-cov="${id}" title="Add your own cover" aria-label="Add a cover for ${lab}">${inner}</button>`:`<div class="cov gen" ${st} aria-hidden="true">${inner}</div>`}
+let covId=null;const cf=document.createElement("input");cf.type="file";cf.accept="image/*";cf.hidden=true;document.body.appendChild(cf);
+document.addEventListener("click",e=>{const t=e.target.closest("[data-cov],[data-nocov]");if(!t)return;
+ if(t.dataset.nocov){const b=books.find(x=>x.id==t.dataset.nocov);if(b){delete b.cover;render()}}else{covId=t.dataset.cov;cf.click()}});
+cf.addEventListener("change",()=>{const f=cf.files[0];if(!f)return;const rd=new FileReader();
+ rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,180/im.height,120/im.width),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+  const b=books.find(x=>x.id==covId);if(b){b.cover=c.toDataURL("image/jpeg",.75);render()}};im.src=String(rd.result)};
+ rd.readAsDataURL(f);cf.value=""});
+const OLC=(()=>{try{return JSON.parse(localStorage.getItem("ol-cov")||"{}")}catch(e){return{}}})();
+function olFb(img){
+ if(img.dataset.fb){img.remove();return}img.dataset.fb=1;
+ const t=img.dataset.t.split(":")[0].trim(),k=t+"|"+img.dataset.a;
+ const use=id=>{if(id)img.src="https://covers.openlibrary.org/b/id/"+id+"-M.jpg?default=false";else img.remove()};
+ if(k in OLC){use(OLC[k]);return}
+ fetch("https://openlibrary.org/search.json?limit=1&fields=cover_i&title="+encodeURIComponent(t)+"&author="+encodeURIComponent(img.dataset.a))
+  .then(r=>r.json()).then(d=>{const id=(d.docs&&d.docs[0]&&d.docs[0].cover_i)||0;OLC[k]=id;try{localStorage.setItem("ol-cov",JSON.stringify(OLC))}catch(e){}use(id)})
+  .catch(()=>img.remove())}
+render();
+</script>
+</body>
+</html>
