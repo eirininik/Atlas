@@ -30,9 +30,13 @@ svg.map{display:block;width:100%;height:auto;background:var(--sea)}
 .row{display:grid;grid-template-columns:120px 1fr 28px;gap:8px;align-items:center;margin:6px 0;font-size:.95rem}
 .row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.track{background:var(--bg);border-radius:4px;height:14px}.fill{height:100%;border-radius:4px;background:var(--acc)}
 .fill.p{background:var(--plum)}.row .v{text-align:right;color:var(--mute)}
-.cols{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:8px}
-.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.85rem}
-.col i{display:block;width:100%;max-width:56px;background:var(--pin);border-radius:4px 4px 0 0}.col em{font-style:normal;color:var(--mute)}
+.cols{display:flex;align-items:stretch;gap:10px;height:190px;padding:8px 4px 6px;overflow-x:auto;overflow-y:hidden;cursor:grab;user-select:none;-webkit-user-select:none;scrollbar-width:thin;overscroll-behavior-x:contain}
+.cols.drag{cursor:grabbing}
+.col{flex:0 0 56px;display:flex;flex-direction:column;align-items:center;font-size:.85rem}
+.col .plot{flex:1;min-height:0;width:100%;position:relative}
+.col i{position:absolute;bottom:0;left:0;right:0;display:block;background:var(--pin);border-radius:4px 4px 0 0}
+.col i em{position:absolute;left:0;right:0;bottom:100%;text-align:center;padding-bottom:2px}
+.col em{font-style:normal;color:var(--mute)}
 .empty{color:var(--mute);margin:0}
 form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
 label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mute)}
@@ -169,9 +173,16 @@ function render(){
  $("stats").innerHTML=`<div><b>${read.length}</b><span>books read</span></div><div><b>${new Set(read.map(b=>b.country)).size}</b><span>countries</span></div><div><b>${(()=>{const q=read.filter(b=>b.rating>0);return q.length?(q.reduce((s,b)=>s+b.rating,0)/q.length).toFixed(1):"–"})()}</b><span>avg rating</span></div>`;
  map(read);bars("ch-g",count(read,"genre"));bars("ch-c",count(read,"country"),"p");
  const y=count(read.filter(b=>b.year),"year"),ks=Object.keys(y).sort(),mx=Math.max(1,...Object.values(y));
- $("ch-y").innerHTML=ks.length?`<div class="cols">${ks.map(k=>`<div class="col"><em>${y[k]}</em><i style="height:${y[k]/mx*82}%"></i><em>${k}</em></div>`).join("")}</div>`:'<p class="empty">Add a finish year to see this chart.</p>';
+ const oc=$("ch-y").querySelector(".cols"),atEnd=!oc||oc.scrollLeft+oc.clientWidth>=oc.scrollWidth-4,keep=oc?oc.scrollLeft:0;
+ $("ch-y").innerHTML=ks.length?`<div class="cols" tabindex="0" role="group" aria-label="Books read per year, scroll sideways for more years">${ks.map(k=>`<div class="col"><div class="plot"><i style="height:${y[k]/mx*80}%"><em>${y[k]}</em></i></div><em>${k}</em></div>`).join("")}</div>`:'<p class="empty">Add a finish year to see this chart.</p>';
+ const nc=$("ch-y").querySelector(".cols");if(nc)nc.scrollLeft=atEnd?nc.scrollWidth:keep;
  recs();shelf();save();document.querySelectorAll("img.ol:not([src])").forEach(olFb)}
 
+(()=>{const cy=$("ch-y");let d=null;
+cy.addEventListener("pointerdown",e=>{const c=e.target.closest(".cols");if(!c||e.pointerType!=="mouse"||e.button!==0)return;d={c,x:e.clientX,s:c.scrollLeft};c.classList.add("drag");c.setPointerCapture(e.pointerId)});
+cy.addEventListener("pointermove",e=>{if(d)d.c.scrollLeft=d.s-(e.clientX-d.x)});
+const end=()=>{if(d){d.c.classList.remove("drag");d=null}};
+cy.addEventListener("pointerup",end);cy.addEventListener("pointercancel",end)})();
 $("f").year.value=YEAR;
 $("f").genre.innerHTML=GENRES.map(g=>`<option>${g}</option>`).join("");
 $("cl").innerHTML=Object.keys(CO).sort().map(c=>`<option value="${c}">`).join("");
