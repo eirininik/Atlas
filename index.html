@@ -47,6 +47,7 @@ button.go{background:var(--acc);border-color:var(--acc);color:var(--bg);font-wei
 .stars button{border:0;background:none;padding:0 1px;font-size:1.15rem;color:var(--line);line-height:1}.stars button.on{color:var(--pin)}
 .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 12px}.filters[hidden]{display:none}
 .filters label{min-width:140px}.filters .fn{margin-left:auto;align-self:center;color:var(--mute);font-size:.9rem}
+.edit{margin-top:6px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.edit .eb{display:flex;gap:10px;align-items:center}
 .recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
 .rec h3{margin:0;font-size:1.05rem}.rec p{margin:4px 0 8px}.why{color:var(--mute);font-size:.92rem}
 .tag{display:inline-block;font:500 .78rem "Bricolage Grotesque",sans-serif;background:var(--sea);padding:2px 8px;border-radius:99px;margin-right:4px}
@@ -137,7 +138,7 @@ const COUNTRIES=[["Fiji","M358.1 107.5l.3-.2 .3 .3-.1 .6-.7 .1-.5-.1-.1-.5 .4-.3
 const CAT="Things Fall Apart|Chinua Achebe|Nigeria|Historical Fiction;Half of a Yellow Sun|Chimamanda Ngozi Adichie|Nigeria|Historical Fiction;One Hundred Years of Solitude|Gabriel García Márquez|Colombia|Literary Fiction;The Left Hand of Darkness|Ursula K. Le Guin|United States|Sci-Fi;Solaris|Stanisław Lem|Poland|Sci-Fi;The Three-Body Problem|Liu Cixin|China|Sci-Fi;Roadside Picnic|Arkady & Boris Strugatsky|Russia|Sci-Fi;The Master and Margarita|Mikhail Bulgakov|Russia|Literary Fiction;The Name of the Rose|Umberto Eco|Italy|Mystery;The Girl with the Dragon Tattoo|Stieg Larsson|Sweden|Mystery;Smilla’s Sense of Snow|Peter Høeg|Denmark|Mystery;Out|Natsuo Kirino|Japan|Mystery;The Shadow of the Wind|Carlos Ruiz Zafón|Spain|Historical Fiction;Wolf Hall|Hilary Mantel|United Kingdom|Historical Fiction;The God of Small Things|Arundhati Roy|India|Literary Fiction;The Kite Runner|Khaled Hosseini|Afghanistan|Literary Fiction;Persepolis|Marjane Satrapi|Iran|Memoir;Born a Crime|Trevor Noah|South Africa|Memoir;Educated|Tara Westover|United States|Memoir;Guns, Germs, and Steel|Jared Diamond|United States|Non-fiction;Convenience Store Woman|Sayaka Murata|Japan|Literary Fiction;The Vegetarian|Han Kang|South Korea|Literary Fiction;Piranesi|Susanna Clarke|United Kingdom|Fantasy;A Wizard of Earthsea|Ursula K. Le Guin|United States|Fantasy;The Last Wish|Andrzej Sapkowski|Poland|Fantasy;Pedro Páramo|Juan Rulfo|Mexico|Literary Fiction;Beloved|Toni Morrison|United States|Historical Fiction;Let the Right One In|John Ajvide Lindqvist|Sweden|Horror;Ring|Koji Suzuki|Japan|Horror;Station Eleven|Emily St. John Mandel|Canada|Sci-Fi;Alias Grace|Margaret Atwood|Canada|Historical Fiction;The Hour of the Star|Clarice Lispector|Brazil|Literary Fiction;The Yacoubian Building|Alaa Al Aswany|Egypt|Literary Fiction;The Book Thief|Markus Zusak|Australia|Historical Fiction;A Grain of Wheat|Ngũgĩ wa Thiong’o|Kenya|Historical Fiction;Normal People|Sally Rooney|Ireland|Romance;Americanah|Chimamanda Ngozi Adichie|Nigeria|Literary Fiction;Persuasion|Jane Austen|United Kingdom|Romance;Where the Crawdads Sing|Delia Owens|United States|Romance;Kindred|Octavia E. Butler|United States|Sci-Fi".split(";").map(s=>{const[t,a,c,g]=s.split("|");return{t,a,c,g}});
 const SEED="Dune|Frank Herbert|United States|Sci-Fi|5|2024;Neuromancer|William Gibson|United States|Sci-Fi|4|2026;Pride and Prejudice|Jane Austen|United Kingdom|Romance|4|2023;Norwegian Wood|Haruki Murakami|Japan|Literary Fiction|4|2025;The Stranger|Albert Camus|France|Literary Fiction|5|2024;Anna Karenina|Leo Tolstoy|Russia|Literary Fiction|5|2022;Sapiens|Yuval Noah Harari|Israel|Non-fiction|4|2025;The Alchemist|Paulo Coelho|Brazil|Literary Fiction|3|2023;Gone Girl|Gillian Flynn|United States|Mystery|3|2026;Kafka on the Shore|Haruki Murakami|Japan|Fantasy|5|2025".split(";").map((s,i)=>{const[title,author,country,genre,r,y]=s.split("|");return{id:i+1,title,author,country,genre,rating:+r,year:+y,status:"read"}});
 
-let books=[],tab="read",selC=null,fY="",fG="";
+let books=[],tab="read",selC=null,fY="",fG="",editId=null,editDraft=null;
 try{const s=localStorage.getItem("book-atlas");books=s?JSON.parse(s):SEED}catch(e){books=SEED}
 const save=()=>{try{localStorage.setItem("book-atlas",JSON.stringify(books))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -172,9 +173,12 @@ function recs(){
   return{...c,s,why}}).sort((a,b)=>b.s-a.s).slice(0,6);
  el.innerHTML=out.map(r=>`<div class="card rec">${cov({title:r.t,author:r.a})}<span class="match">${Math.min(99,Math.round(r.s/6*100))}%</span><h3>${esc(r.t)}</h3><p class="meta">${esc(r.a)}</p><p><span class="tag">${esc(r.g)}</span><span class="tag">${esc(r.c)}</span></p><p class="why">${r.why.join(". ")}.</p><button data-want="${esc(r.t)}">Add to want-to-read</button></div>`).join("")}
 
+function editForm(b){const d=editDraft||{year:b.year||"",country:b.country,genre:b.genre},gl=GENRES.includes(d.genre)||!d.genre?GENRES:[...GENRES,d.genre];
+ return `<form class="edit" aria-label="Edit ${esc(b.title)}"><label>Year read<input name="year" type="number" min="1000" max="2100" placeholder="Unknown" value="${esc(String(d.year))}"></label><label>Country<input name="country" list="cl" required autocomplete="off" value="${esc(d.country||"")}"></label><label>Genre<select name="genre">${gl.map(g=>`<option${g===d.genre?" selected":""}>${esc(g)}</option>`).join("")}</select></label><div class="eb"><button class="go" type="submit">Save</button><button type="button" class="x" data-cancel="1">Cancel</button></div></form>`}
 function fopts(el,vals,all,fmt){const sig=all+"|"+vals.join("|");if(el.dataset.sig!==sig){el.innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option value="${esc(String(v))}">${esc(fmt?fmt(v):String(v))}</option>`).join("");el.dataset.sig=sig}}
 function shelf(){
  const all=books.filter(b=>b.status===tab).sort((a,b)=>(b.year||0)-(a.year||0));let l=all;
+ if(editId!==null&&!books.some(b=>b.id===editId)){editId=null;editDraft=null}
  $("filters").hidden=tab!=="read";
  if(tab==="read"){
   const ys=[...new Set(all.map(b=>b.year||0))].sort((a,b)=>b-a),gs=[...new Set(all.map(b=>b.genre).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
@@ -185,7 +189,7 @@ function shelf(){
   $("fx").hidden=fY===""&&fG==="";
   $("fn").textContent=fY===""&&fG===""?"":`Showing ${l.length} of ${all.length}`;
  }
- $("shelf").innerHTML=l.length?l.map(b=>`<div class="card book">${cov(b,b.id)}<div><h3>${esc(b.title)}</h3><div class="meta">${esc(b.author)} · ${esc(b.country)} · ${esc(b.genre)}${b.year?" · "+b.year:""}</div></div><div style="text-align:right">${stars(b.rating||0,b.id)}<br>${tab==="want"?`<button data-done="${b.id}">Mark as read</button> `:""}${b.cover?`<button class="x" data-nocov="${b.id}">Remove cover</button> `:""}<button class="x" data-del="${b.id}">Remove</button></div></div>`).join(""):`<p class="empty">${tab==="read"?(all.length?"No books match these filters.":"No books read yet. Add one above."):"Nothing queued. Add books from your recommendations."}</p>`}
+ $("shelf").innerHTML=l.length?l.map(b=>`<div class="card book">${cov(b,b.id)}<div><h3>${esc(b.title)}</h3>${tab==="read"&&b.id===editId?`<div class="meta">${esc(b.author)}</div>`+editForm(b):`<div class="meta">${esc(b.author)} · ${esc(b.country)} · ${esc(b.genre)}${b.year?" · "+b.year:""}</div>`}</div><div style="text-align:right">${stars(b.rating||0,b.id)}<br>${tab==="want"?`<button data-done="${b.id}">Mark as read</button> `:""}${tab==="read"&&b.id!==editId?`<button class="x" data-edit="${b.id}">Edit</button> `:""}${b.cover?`<button class="x" data-nocov="${b.id}">Remove cover</button> `:""}<button class="x" data-del="${b.id}">Remove</button></div></div>`).join(""):`<p class="empty">${tab==="read"?(all.length?"No books match these filters.":"No books read yet. Add one above."):"Nothing queued. Add books from your recommendations."}</p>`}
 
 function render(){
  const read=books.filter(b=>b.status==="read");
@@ -205,6 +209,16 @@ cy.addEventListener("pointerup",end);cy.addEventListener("pointercancel",end)})(
 $("fy").addEventListener("change",e=>{fY=e.target.value;shelf()});
 $("fg").addEventListener("change",e=>{fG=e.target.value;shelf()});
 $("fx").addEventListener("click",()=>{fY=fG="";shelf()});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-edit],[data-cancel]");if(!t)return;
+ if(t.dataset.edit){const b=books.find(x=>x.id==t.dataset.edit);if(!b)return;editId=b.id;editDraft={year:b.year||"",country:b.country,genre:b.genre};shelf();const i=document.querySelector(".edit [name=year]");if(i)i.focus()}
+ else{editId=null;editDraft=null;shelf()}});
+document.addEventListener("input",e=>{if(editDraft&&e.target.closest&&e.target.closest(".edit"))editDraft[e.target.name]=e.target.value});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&e.target.closest&&e.target.closest(".edit")){editId=null;editDraft=null;shelf()}});
+document.addEventListener("submit",e=>{const f=e.target;if(!f.matches||!f.matches(".edit"))return;e.preventDefault();
+ const b=books.find(x=>x.id===editId);if(!b)return;const c=f.elements.country,m=Object.keys(CO).find(k=>k.toLowerCase()===c.value.trim().toLowerCase());
+ if(!m){c.setCustomValidity("Pick a country from the list");c.reportValidity();setTimeout(()=>c.setCustomValidity(""),2000);return}
+ b.country=m;b.genre=f.elements.genre.value;b.year=+f.elements.year.value||0;editId=null;editDraft=null;
+ if((fY!==""&&(b.year||0)!==+fY)||(fG!==""&&b.genre!==fG))fY=fG="";render()});
 $("f").year.value=YEAR;
 $("f").genre.innerHTML=GENRES.map(g=>`<option>${g}</option>`).join("");
 $("cl").innerHTML=Object.keys(CO).sort().map(c=>`<option value="${c}">`).join("");
