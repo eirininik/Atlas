@@ -62,7 +62,7 @@ div.gen{cursor:default}
 .rec{overflow:hidden}.rec .cov{float:left;margin:0 12px 4px 0}
 .book h3{margin:0;font-size:1.05rem}.meta{color:var(--mute);font-size:.9rem}
 .x{color:var(--mute);border:0;background:none;font-size:.85rem;text-decoration:underline}
-.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}label[hidden]{display:none}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .imp{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .paste{margin-top:8px}.paste summary{cursor:pointer;color:var(--acc)}.paste textarea{display:block;width:100%;margin:8px 0;font:.9rem ui-monospace,monospace;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 #imsg{margin:8px 0 0}#imsg:empty{display:none}
@@ -83,14 +83,14 @@ div.gen{cursor:default}
   <label>Author<input name="author" required></label>
   <label>Author’s country<input name="country" list="cl" required placeholder="Start typing…"></label>
   <label>Category<select name="genre"></select></label>
-  <label>Status<select name="status"><option value="read">Read</option><option value="want">Want to read</option></select></label>
+  <label>Status<select name="status"><option value="read">Read</option><option value="reading">Currently reading</option><option value="want">Want to read</option></select></label>
   <label>Year finished<input name="year" type="number" min="1900" max="2100"></label>
   <label>Rating<select name="rating"><option value="5">★★★★★</option><option value="4" selected>★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></label>
   <label>ISBN (optional, for cover)<input name="isbn" inputmode="numeric" placeholder="9780141439518"></label>
   <button class="go" type="submit">Add book</button>
  </form>
  <datalist id="cl"></datalist>
- <div class="imp"><div><b class="sans">Import from CSV</b><div class="meta">Needs title, author and country columns. Category, status, year and rating are optional.</div></div><label class="file">Choose a CSV file<input id="csvfile" type="file" accept=".csv,text/csv,text/plain"></label></div>
+ <div class="imp"><div><b class="sans">Import from CSV</b><div class="meta">Needs title, author and country columns. Category, status (read, currently-reading or to-read), year and rating are optional.</div></div><label class="file">Choose a CSV file<input id="csvfile" type="file" accept=".csv,text/csv,text/plain"></label></div>
  <details class="paste"><summary>Or paste CSV text</summary><textarea id="csvtxt" rows="4" placeholder="title,author,country,category,status,year,rating"></textarea><button id="csvgo" type="button">Import pasted rows</button></details>
  <p id="imsg" class="meta" role="status"></p>
 </section>
@@ -119,7 +119,7 @@ div.gen{cursor:default}
 
 <section>
  <h2>Your shelf</h2>
- <div class="tabs"><button data-t="read" aria-pressed="true">Read</button><button data-t="want" aria-pressed="false">Want to read</button></div>
+ <div class="tabs"><button data-t="read" aria-pressed="true">Read</button><button data-t="reading" aria-pressed="false">Currently reading</button><button data-t="want" aria-pressed="false">Want to read</button></div>
  <div class="filters" id="filters" role="group" aria-label="Filter books you have read">
   <label>Year read<select id="fy"></select></label>
   <label>Genre<select id="fg"></select></label>
@@ -173,8 +173,8 @@ function recs(){
   return{...c,s,why}}).sort((a,b)=>b.s-a.s).slice(0,6);
  el.innerHTML=out.map(r=>`<div class="card rec">${cov({title:r.t,author:r.a})}<span class="match">${Math.min(99,Math.round(r.s/6*100))}%</span><h3>${esc(r.t)}</h3><p class="meta">${esc(r.a)}</p><p><span class="tag">${esc(r.g)}</span><span class="tag">${esc(r.c)}</span></p><p class="why">${r.why.join(". ")}.</p><button data-want="${esc(r.t)}">Add to want-to-read</button></div>`).join("")}
 
-function editForm(b){const d=editDraft||{year:b.year||"",country:b.country,genre:b.genre},gl=GENRES.includes(d.genre)||!d.genre?GENRES:[...GENRES,d.genre];
- return `<form class="edit" aria-label="Edit ${esc(b.title)}"><label>Year read<input name="year" type="number" min="1000" max="2100" placeholder="Unknown" value="${esc(String(d.year))}"></label><label>Country<input name="country" list="cl" required autocomplete="off" value="${esc(d.country||"")}"></label><label>Genre<select name="genre">${gl.map(g=>`<option${g===d.genre?" selected":""}>${esc(g)}</option>`).join("")}</select></label><div class="eb"><button class="go" type="submit">Save</button><button type="button" class="x" data-cancel="1">Cancel</button></div></form>`}
+function editForm(b){const d=editDraft||{year:b.year||"",country:b.country,genre:b.genre,isbn:b.isbn||""},gl=GENRES.includes(d.genre)||!d.genre?GENRES:[...GENRES,d.genre];
+ return `<form class="edit" aria-label="Edit ${esc(b.title)}">${b.status==="read"?`<label>Year read<input name="year" type="number" min="1000" max="2100" placeholder="Unknown" value="${esc(String(d.year??""))}"></label>`:""}<label>Country<input name="country" list="cl" required autocomplete="off" value="${esc(d.country||"")}"></label><label>Genre<select name="genre">${gl.map(g=>`<option${g===d.genre?" selected":""}>${esc(g)}</option>`).join("")}</select></label><label>ISBN (for cover)<input name="isbn" inputmode="numeric" autocomplete="off" placeholder="9780141439518" value="${esc(d.isbn||"")}"></label><div class="eb"><button class="go" type="submit">Save</button><button type="button" class="x" data-cancel="1">Cancel</button></div></form>`}
 function fopts(el,vals,all,fmt){const sig=all+"|"+vals.join("|");if(el.dataset.sig!==sig){el.innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option value="${esc(String(v))}">${esc(fmt?fmt(v):String(v))}</option>`).join("");el.dataset.sig=sig}}
 function shelf(){
  const all=books.filter(b=>b.status===tab).sort((a,b)=>(b.year||0)-(a.year||0));let l=all;
@@ -189,7 +189,7 @@ function shelf(){
   $("fx").hidden=fY===""&&fG==="";
   $("fn").textContent=fY===""&&fG===""?"":`Showing ${l.length} of ${all.length}`;
  }
- $("shelf").innerHTML=l.length?l.map(b=>`<div class="card book">${cov(b,b.id)}<div><h3>${esc(b.title)}</h3>${tab==="read"&&b.id===editId?`<div class="meta">${esc(b.author)}</div>`+editForm(b):`<div class="meta">${esc(b.author)} · ${esc(b.country)} · ${esc(b.genre)}${b.year?" · "+b.year:""}</div>`}</div><div style="text-align:right">${stars(b.rating||0,b.id)}<br>${tab==="want"?`<button data-done="${b.id}">Mark as read</button> `:""}${tab==="read"&&b.id!==editId?`<button class="x" data-edit="${b.id}">Edit</button> `:""}${b.cover?`<button class="x" data-nocov="${b.id}">Remove cover</button> `:""}<button class="x" data-del="${b.id}">Remove</button></div></div>`).join(""):`<p class="empty">${tab==="read"?(all.length?"No books match these filters.":"No books read yet. Add one above."):"Nothing queued. Add books from your recommendations."}</p>`}
+ $("shelf").innerHTML=l.length?l.map(b=>`<div class="card book">${cov(b,b.id)}<div><h3>${esc(b.title)}</h3>${b.id===editId?`<div class="meta">${esc(b.author)}</div>`+editForm(b):`<div class="meta">${esc(b.author)} · ${esc(b.country)} · ${esc(b.genre)}${b.year?" · "+b.year:""}</div>`}</div><div style="text-align:right">${stars(b.rating||0,b.id)}<br>${tab==="want"?`<button data-start="${b.id}">Start reading</button> `:""}${tab!=="read"?`<button data-done="${b.id}">Mark as read</button> `:""}${b.id!==editId?`<button class="x" data-edit="${b.id}">Edit</button> `:""}${b.cover?`<button class="x" data-nocov="${b.id}">Remove cover</button> `:""}<button class="x" data-del="${b.id}">Remove</button></div></div>`).join(""):`<p class="empty">${tab==="read"?(all.length?"No books match these filters.":"No books read yet. Add one above."):tab==="reading"?"Nothing in progress. Add a book above, or start one from Want to read.":"Nothing queued. Add books from your recommendations."}</p>`;covers()}
 
 function render(){
  const read=books.filter(b=>b.status==="read");
@@ -199,7 +199,7 @@ function render(){
  const oc=$("ch-y").querySelector(".cols"),atEnd=!oc||oc.scrollLeft+oc.clientWidth>=oc.scrollWidth-4,keep=oc?oc.scrollLeft:0;
  $("ch-y").innerHTML=ks.length?`<div class="cols" tabindex="0" role="group" aria-label="Books read per year, scroll sideways for more years">${ks.map(k=>`<div class="col"><div class="plot"><i style="height:${y[k]/mx*80}%"><em>${y[k]}</em></i></div><em>${k}</em></div>`).join("")}</div>`:'<p class="empty">Add a finish year to see this chart.</p>';
  const nc=$("ch-y").querySelector(".cols");if(nc)nc.scrollLeft=atEnd?nc.scrollWidth:keep;
- recs();shelf();save();document.querySelectorAll("img.ol:not([src])").forEach(olFb)}
+ recs();shelf();save();covers()}
 
 (()=>{const cy=$("ch-y");let d=null;
 cy.addEventListener("pointerdown",e=>{const c=e.target.closest(".cols");if(!c||e.pointerType!=="mouse"||e.button!==0)return;d={c,x:e.clientX,s:c.scrollLeft};c.classList.add("drag");c.setPointerCapture(e.pointerId)});
@@ -210,30 +210,36 @@ $("fy").addEventListener("change",e=>{fY=e.target.value;shelf()});
 $("fg").addEventListener("change",e=>{fG=e.target.value;shelf()});
 $("fx").addEventListener("click",()=>{fY=fG="";shelf()});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-edit],[data-cancel]");if(!t)return;
- if(t.dataset.edit){const b=books.find(x=>x.id==t.dataset.edit);if(!b)return;editId=b.id;editDraft={year:b.year||"",country:b.country,genre:b.genre};shelf();const i=document.querySelector(".edit [name=year]");if(i)i.focus()}
+ if(t.dataset.edit){const b=books.find(x=>x.id==t.dataset.edit);if(!b)return;editId=b.id;editDraft={year:b.year||"",country:b.country,genre:b.genre,isbn:b.isbn||""};shelf();const i=document.querySelector(".edit [name=year]");if(i)i.focus()}
  else{editId=null;editDraft=null;shelf()}});
 document.addEventListener("input",e=>{if(editDraft&&e.target.closest&&e.target.closest(".edit"))editDraft[e.target.name]=e.target.value});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&e.target.closest&&e.target.closest(".edit")){editId=null;editDraft=null;shelf()}});
 document.addEventListener("submit",e=>{const f=e.target;if(!f.matches||!f.matches(".edit"))return;e.preventDefault();
  const b=books.find(x=>x.id===editId);if(!b)return;const c=f.elements.country,m=Object.keys(CO).find(k=>k.toLowerCase()===c.value.trim().toLowerCase());
  if(!m){c.setCustomValidity("Pick a country from the list");c.reportValidity();setTimeout(()=>c.setCustomValidity(""),2000);return}
- b.country=m;b.genre=f.elements.genre.value;b.year=+f.elements.year.value||0;editId=null;editDraft=null;
+ const ie=f.elements.isbn,iv=ie.value.replace(/[^0-9Xx]/g,"");
+ if(iv&&iv!==(b.isbn||"")&&![10,13].includes(iv.length)){ie.setCustomValidity("An ISBN has 10 or 13 characters");ie.reportValidity();setTimeout(()=>ie.setCustomValidity(""),2500);return}
+ const yi=f.elements.namedItem("year");
+ b.country=m;b.genre=f.elements.genre.value;b.isbn=iv;if(yi)b.year=+yi.value||0;editId=null;editDraft=null;
  if((fY!==""&&(b.year||0)!==+fY)||(fG!==""&&b.genre!==fG))fY=fG="";render()});
 $("f").year.value=YEAR;
 $("f").genre.innerHTML=GENRES.map(g=>`<option>${g}</option>`).join("");
+const syncSt=()=>{const r=$("f").status.value==="read";$("f").year.closest("label").hidden=!r;$("f").rating.closest("label").hidden=!r};
+$("f").status.addEventListener("change",syncSt);syncSt();
 $("cl").innerHTML=Object.keys(CO).sort().map(c=>`<option value="${c}">`).join("");
 $("f").addEventListener("submit",e=>{e.preventDefault();const f=e.target,c=f.country.value.trim();
  const match=Object.keys(CO).find(k=>k.toLowerCase()===c.toLowerCase());
  if(!match){f.country.setCustomValidity("Pick a country from the list");f.country.reportValidity();setTimeout(()=>f.country.setCustomValidity(""),2000);return}
- const want=f.status.value==="want";
+ const want=f.status.value!=="read";
  books.push({id:Date.now(),title:f.title.value.trim(),author:f.author.value.trim(),country:match,genre:f.genre.value,status:f.status.value,rating:want?0:+f.rating.value,year:want?0:+f.year.value||YEAR,isbn:f.isbn.value.replace(/[^0-9Xx]/g,"")});
  fY=fG="";tab=f.status.value;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===tab));
  f.title.value=f.author.value=f.country.value=f.isbn.value="";render()});
-document.addEventListener("click",e=>{const t=e.target.closest("[data-r],[data-del],[data-done],[data-want],[data-t],.pin,.cty.has");if(!t)return;
+document.addEventListener("click",e=>{const t=e.target.closest("[data-r],[data-del],[data-done],[data-want],[data-start],.tabs [data-t],.pin,.cty.has");if(!t)return;
  if(t.dataset.r){const b=books.find(x=>x.id==t.dataset.id);if(b){b.rating=+t.dataset.r;render()}}
  else if(t.dataset.del){books=books.filter(x=>x.id!=t.dataset.del);render()}
  else if(t.dataset.done){const b=books.find(x=>x.id==t.dataset.done);b.status="read";b.year=YEAR;b.rating=b.rating||4;render()}
  else if(t.dataset.want){const c=CAT.find(x=>x.t===t.dataset.want);books.push({id:Date.now(),title:c.t,author:c.a,country:c.c,genre:c.g,status:"want",rating:0,year:0});render()}
+ else if(t.dataset.start){const b=books.find(x=>x.id==t.dataset.start);if(b){b.status="reading";b.year=0;render()}}
  else if(t.dataset.t){tab=t.dataset.t;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-pressed",b===t));shelf()}
  else if(t.matches(".pin,.cty")){selC=selC===t.dataset.c?null:t.dataset.c;render()}});
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("pin")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}))}});
@@ -259,9 +265,9 @@ function importCSV(text){const out=$("imsg"),rows=parseCSV(text);
   if(!title||!author){bad.push("row "+(n+2)+": missing title or author");return}
   if(!country){bad.push("row "+(n+2)+": “"+g(iC)+"” isn’t a supported country");return}
   const key=(title+"|"+author).toLowerCase();if(have.has(key)){dup++;return}have.add(key);
-  const want=/want|to-read|tbr|unread|queue/i.test(g(iS)),ym=g(iY).match(/\d{4}/),rt=Math.round(parseFloat(g(iR)));
+  const rd=/currently|in[- ]progress|^reading$/i.test(g(iS)),want=!rd&&/want|to-read|tbr|unread|queue/i.test(g(iS)),idle=rd||want,ym=g(iY).match(/\d{4}/),rt=Math.round(parseFloat(g(iR)));
   const genre=GENRES.find(x=>x.toLowerCase()===g(iG).toLowerCase())||g(iG)||"Literary Fiction";
-  books.push({id:Date.now()+added,title,author,country,genre,status:want?"want":"read",rating:want?0:(rt>=1&&rt<=5?rt:0),year:want?0:(ym?+ym[0]:0),isbn:g(iI).replace(/[^0-9Xx]/g,"")});added++});
+  books.push({id:Date.now()+added,title,author,country,genre,status:rd?"reading":want?"want":"read",rating:idle?0:(rt>=1&&rt<=5?rt:0),year:idle?0:(ym?+ym[0]:0),isbn:g(iI).replace(/[^0-9Xx]/g,"")});added++});
  out.textContent="Imported "+added+" book"+(added===1?"":"s")+(dup?"; skipped "+dup+" already on your shelf":"")+(bad.length?"; skipped "+bad.length+" with problems ("+bad.slice(0,3).join("; ")+(bad.length>3?"…":"")+")":"")+".";
  if(added){fY=fG="";render()}}
 $("csvfile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{importCSV(String(rd.result));e.target.value=""};rd.readAsText(f)});
@@ -279,6 +285,7 @@ cf.addEventListener("change",()=>{const f=cf.files[0];if(!f)return;const rd=new 
   const b=books.find(x=>x.id==covId);if(b){b.cover=c.toDataURL("image/jpeg",.75);render()}};im.src=String(rd.result)};
  rd.readAsDataURL(f);cf.value=""});
 const OLC=(()=>{try{return JSON.parse(localStorage.getItem("ol-cov")||"{}")}catch(e){return{}}})();
+function covers(){document.querySelectorAll("img.ol:not([src]):not([data-fb])").forEach(olFb)}
 function olFb(img){
  if(img.dataset.fb){img.remove();return}img.dataset.fb=1;
  const t=img.dataset.t.split(":")[0].trim(),k=t+"|"+img.dataset.a;
