@@ -48,6 +48,19 @@ button.go{background:var(--acc);border-color:var(--acc);color:var(--bg);font-wei
 .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 12px}.filters[hidden]{display:none}
 .filters label{min-width:140px}.filters .fn{margin-left:auto;align-self:center;color:var(--mute);font-size:.9rem}
 .edit{margin-top:6px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.edit .eb{display:flex;gap:10px;align-items:center}
+.sw{grid-column:1/-1;position:relative}
+.sres{position:absolute;left:0;right:0;top:100%;z-index:30;margin:4px 0 0;padding:4px;list-style:none;background:var(--surf);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-height:min(60vh,420px);overflow:auto}
+.sres[hidden],.pick[hidden]{display:none}
+.sres li{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:center;padding:6px;border-radius:8px;cursor:pointer}
+.sres li[aria-selected=true],.sres li:hover{background:var(--sea)}
+.sres li.none{display:block;color:var(--mute);cursor:default;padding:10px}.sres li.none:hover{background:none}
+.sres .th{display:block;width:40px;height:60px;border-radius:2px 4px 4px 2px;background:var(--land);object-fit:cover}
+.sres b{display:block;font:500 1rem "Bricolage Grotesque",system-ui,sans-serif;line-height:1.2}.sres small{color:var(--mute);font-size:.85rem}
+#sst{margin:4px 0 0;font-size:.85rem}
+.pick{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:14px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.pick .pc{width:96px;height:144px;object-fit:cover;border-radius:2px 6px 6px 2px;background:var(--land);box-shadow:inset 3px 0 0 rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.25)}
+.pick h3{margin:0;font-size:1.15rem}.pick p{margin:4px 0}.pick .ds{max-height:6.5em;overflow:auto;font-size:.95rem;margin:6px 0}.pick .ed select{width:100%}
+.more{margin-top:6px}.more summary{cursor:pointer;color:var(--acc);font-size:.9rem}.more p{margin:6px 0}.more .ds2{font-size:.92rem;color:var(--mute);max-height:9em;overflow:auto}
 .recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
 .rec h3{margin:0;font-size:1.05rem}.rec p{margin:4px 0 8px}.why{color:var(--mute);font-size:.92rem}
 .tag{display:inline-block;font:500 .78rem "Bricolage Grotesque",sans-serif;background:var(--sea);padding:2px 8px;border-radius:99px;margin-right:4px}
@@ -79,9 +92,10 @@ div.gen{cursor:default}
 <section class="card">
  <h2>Add a book</h2>
  <form id="f">
-  <label>Title<input name="title" required></label>
+  <div class="sw"><label>Title (start typing to search books)<input id="ti" name="title" required autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sres" placeholder="e.g. Dune"></label><ul class="sres" id="sres" role="listbox" aria-label="Matching books" hidden></ul><p class="meta" id="sst" role="status" aria-live="polite"></p></div>
+  <div class="pick" id="pick" hidden></div>
   <label>Author<input name="author" required></label>
-  <label>Author’s country<input name="country" list="cl" required placeholder="Start typing…"></label>
+  <label>Author’s country (optional)<input name="country" list="cl" placeholder="Start typing…"></label>
   <label>Category<select name="genre"></select></label>
   <label>Status<select name="status"><option value="read">Read</option><option value="reading">Currently reading</option><option value="want">Want to read</option></select></label>
   <label>Year finished<input name="year" type="number" min="1900" max="2100"></label>
@@ -150,7 +164,7 @@ function bars(el,obj,cls){const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]||a[0
  if(!e.length){$(el).innerHTML='<p class="empty">Mark a book as read to see this chart.</p>';return}
  const mx=e[0][1];$(el).innerHTML=e.slice(0,10).map(([k,v])=>`<div class="row"><span class="n" title="${esc(k)}">${esc(k)}</span><div class="track"><div class="fill ${cls}" style="width:${v/mx*100}%"></div></div><span class="v">${v}</span></div>`).join("")}
 
-function map(read){
+function map(read,all){
  const X=lon=>lon+180,Y=lat=>90-lat;
  let s=[-60,-30,0,30,60].map(a=>`<path class="grat" d="M0 ${Y(a)}H360"/>`).join("")+[-150,-120,-90,-60,-30,0,30,60,90,120,150].map(a=>`<path class="grat" d="M${X(a)} 0V180"/>`).join("");
  const cnt=count(read,"country");
@@ -158,8 +172,9 @@ function map(read){
  s+=Object.entries(cnt).map(([c,n])=>{const p=CO[c];if(!p)return"";return`<circle class="pin ${c===selC?"sel":""}" data-c="${esc(c)}" tabindex="0" role="button" aria-label="${esc(c)}: ${n} book${n>1?"s":""}" cx="${X(p[1])}" cy="${Y(p[0])}" r="${2.2+Math.sqrt(n)*1.8}"><title>${esc(c)} (${n})</title></circle>`}).join("");
  $("map").innerHTML=s;
  const list=selC?read.filter(b=>b.country===selC):[];
- $("maplist").innerHTML=selC?`<b class="sans">${esc(selC)}</b> — ${list.map(b=>`<em>${esc(b.title)}</em> by ${esc(b.author)}`).join("; ")||"no books yet"}`:
-  `<p class="empty">${read.length?"Select a pin or a highlighted country to see its books.":"Add a book to place your first pin."}</p>`}
+ const un=(all||read).length-read.length;
+ $("maplist").innerHTML=(selC?`<b class="sans">${esc(selC)}</b> — ${list.map(b=>`<em>${esc(b.title)}</em> by ${esc(b.author)}`).join("; ")||"no books yet"}`:
+  `<p class="empty">${read.length?"Select a pin or a highlighted country to see its books.":un?"None of your books has an author’s country yet. Use Edit on a book to put it on the map.":"Add a book to place your first pin."}</p>`)+(un&&read.length?`<p class="meta">${un} book${un>1?"s":""} not on the map (no author’s country set).</p>`:"")}
 
 function recs(){
  const read=books.filter(b=>b.status==="read"),el=$("recs");
@@ -174,7 +189,7 @@ function recs(){
  el.innerHTML=out.map(r=>`<div class="card rec">${cov({title:r.t,author:r.a})}<span class="match">${Math.min(99,Math.round(r.s/6*100))}%</span><h3>${esc(r.t)}</h3><p class="meta">${esc(r.a)}</p><p><span class="tag">${esc(r.g)}</span><span class="tag">${esc(r.c)}</span></p><p class="why">${r.why.join(". ")}.</p><button data-want="${esc(r.t)}">Add to want-to-read</button></div>`).join("")}
 
 function editForm(b){const d=editDraft||{year:b.year||"",country:b.country,genre:b.genre,isbn:b.isbn||""},gl=GENRES.includes(d.genre)||!d.genre?GENRES:[...GENRES,d.genre];
- return `<form class="edit" aria-label="Edit ${esc(b.title)}">${b.status==="read"?`<label>Year read<input name="year" type="number" min="1000" max="2100" placeholder="Unknown" value="${esc(String(d.year??""))}"></label>`:""}<label>Country<input name="country" list="cl" required autocomplete="off" value="${esc(d.country||"")}"></label><label>Genre<select name="genre">${gl.map(g=>`<option${g===d.genre?" selected":""}>${esc(g)}</option>`).join("")}</select></label><label>ISBN (for cover)<input name="isbn" inputmode="numeric" autocomplete="off" placeholder="9780141439518" value="${esc(d.isbn||"")}"></label><div class="eb"><button class="go" type="submit">Save</button><button type="button" class="x" data-cancel="1">Cancel</button></div></form>`}
+ return `<form class="edit" aria-label="Edit ${esc(b.title)}">${b.status==="read"?`<label>Year read<input name="year" type="number" min="1000" max="2100" placeholder="Unknown" value="${esc(String(d.year??""))}"></label>`:""}<label>Country (optional)<input name="country" list="cl" autocomplete="off" value="${esc(d.country||"")}"></label><label>Genre<select name="genre">${gl.map(g=>`<option${g===d.genre?" selected":""}>${esc(g)}</option>`).join("")}</select></label><label>ISBN (for cover)<input name="isbn" inputmode="numeric" autocomplete="off" placeholder="9780141439518" value="${esc(d.isbn||"")}"></label><div class="eb"><button class="go" type="submit">Save</button><button type="button" class="x" data-cancel="1">Cancel</button></div></form>`}
 function fopts(el,vals,all,fmt){const sig=all+"|"+vals.join("|");if(el.dataset.sig!==sig){el.innerHTML=`<option value="">${all}</option>`+vals.map(v=>`<option value="${esc(String(v))}">${esc(fmt?fmt(v):String(v))}</option>`).join("");el.dataset.sig=sig}}
 function shelf(){
  const all=books.filter(b=>b.status===tab).sort((a,b)=>(b.year||0)-(a.year||0));let l=all;
@@ -189,12 +204,12 @@ function shelf(){
   $("fx").hidden=fY===""&&fG==="";
   $("fn").textContent=fY===""&&fG===""?"":`Showing ${l.length} of ${all.length}`;
  }
- $("shelf").innerHTML=l.length?l.map(b=>`<div class="card book">${cov(b,b.id)}<div><h3>${esc(b.title)}</h3>${b.id===editId?`<div class="meta">${esc(b.author)}</div>`+editForm(b):`<div class="meta">${esc(b.author)} · ${esc(b.country)} · ${esc(b.genre)}${b.year?" · "+b.year:""}</div>`}</div><div style="text-align:right">${stars(b.rating||0,b.id)}<br>${tab==="want"?`<button data-start="${b.id}">Start reading</button> `:""}${tab!=="read"?`<button data-done="${b.id}">Mark as read</button> `:""}${b.id!==editId?`<button class="x" data-edit="${b.id}">Edit</button> `:""}${b.cover?`<button class="x" data-nocov="${b.id}">Remove cover</button> `:""}<button class="x" data-del="${b.id}">Remove</button></div></div>`).join(""):`<p class="empty">${tab==="read"?(all.length?"No books match these filters.":"No books read yet. Add one above."):tab==="reading"?"Nothing in progress. Add a book above, or start one from Want to read.":"Nothing queued. Add books from your recommendations."}</p>`;covers()}
+ $("shelf").innerHTML=l.length?l.map(b=>`<div class="card book">${cov(b,b.id)}<div><h3>${esc(b.title)}</h3>${b.id===editId?`<div class="meta">${esc(b.author)}</div>`+editForm(b):`<div class="meta">${[b.author,b.country,b.genre,b.year||""].filter(Boolean).map(esc).join(" · ")}</div>`+more(b)}</div><div style="text-align:right">${stars(b.rating||0,b.id)}<br>${tab==="want"?`<button data-start="${b.id}">Start reading</button> `:""}${tab!=="read"?`<button data-done="${b.id}">Mark as read</button> `:""}${b.id!==editId?`<button class="x" data-edit="${b.id}">Edit</button> `:""}${b.cover?`<button class="x" data-nocov="${b.id}">Remove cover</button> `:""}<button class="x" data-del="${b.id}">Remove</button></div></div>`).join(""):`<p class="empty">${tab==="read"?(all.length?"No books match these filters.":"No books read yet. Add one above."):tab==="reading"?"Nothing in progress. Add a book above, or start one from Want to read.":"Nothing queued. Add books from your recommendations."}</p>`;covers()}
 
 function render(){
  const read=books.filter(b=>b.status==="read");
- $("stats").innerHTML=`<div><b>${read.length}</b><span>books read</span></div><div><b>${new Set(read.map(b=>b.country)).size}</b><span>countries</span></div><div><b>${(()=>{const q=read.filter(b=>b.rating>0);return q.length?(q.reduce((s,b)=>s+b.rating,0)/q.length).toFixed(1):"–"})()}</b><span>avg rating</span></div>`;
- map(read);bars("ch-g",count(read,"genre"));bars("ch-c",count(read,"country"),"p");
+ $("stats").innerHTML=`<div><b>${read.length}</b><span>books read</span></div><div><b>${new Set(read.filter(b=>b.country).map(b=>b.country)).size}</b><span>countries</span></div><div><b>${(()=>{const q=read.filter(b=>b.rating>0);return q.length?(q.reduce((s,b)=>s+b.rating,0)/q.length).toFixed(1):"–"})()}</b><span>avg rating</span></div>`;
+ const placed=read.filter(b=>b.country);map(placed,read);bars("ch-g",count(read,"genre"));bars("ch-c",count(placed,"country"),"p");
  const y=count(read.filter(b=>b.year),"year"),ks=Object.keys(y).sort(),mx=Math.max(1,...Object.values(y));
  const oc=$("ch-y").querySelector(".cols"),atEnd=!oc||oc.scrollLeft+oc.clientWidth>=oc.scrollWidth-4,keep=oc?oc.scrollLeft:0;
  $("ch-y").innerHTML=ks.length?`<div class="cols" tabindex="0" role="group" aria-label="Books read per year, scroll sideways for more years">${ks.map(k=>`<div class="col"><div class="plot"><i style="height:${y[k]/mx*80}%"><em>${y[k]}</em></i></div><em>${k}</em></div>`).join("")}</div>`:'<p class="empty">Add a finish year to see this chart.</p>';
@@ -215,25 +230,99 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-edit],[dat
 document.addEventListener("input",e=>{if(editDraft&&e.target.closest&&e.target.closest(".edit"))editDraft[e.target.name]=e.target.value});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&e.target.closest&&e.target.closest(".edit")){editId=null;editDraft=null;shelf()}});
 document.addEventListener("submit",e=>{const f=e.target;if(!f.matches||!f.matches(".edit"))return;e.preventDefault();
- const b=books.find(x=>x.id===editId);if(!b)return;const c=f.elements.country,m=Object.keys(CO).find(k=>k.toLowerCase()===c.value.trim().toLowerCase());
- if(!m){c.setCustomValidity("Pick a country from the list");c.reportValidity();setTimeout(()=>c.setCustomValidity(""),2000);return}
+ const b=books.find(x=>x.id===editId);if(!b)return;const c=f.elements.country,cv=c.value.trim(),m=cv?Object.keys(CO).find(k=>k.toLowerCase()===cv.toLowerCase()):"";
+ if(cv&&!m){c.setCustomValidity("Pick a country from the list");c.reportValidity();setTimeout(()=>c.setCustomValidity(""),2000);return}
  const ie=f.elements.isbn,iv=ie.value.replace(/[^0-9Xx]/g,"");
  if(iv&&iv!==(b.isbn||"")&&![10,13].includes(iv.length)){ie.setCustomValidity("An ISBN has 10 or 13 characters");ie.reportValidity();setTimeout(()=>ie.setCustomValidity(""),2500);return}
  const yi=f.elements.namedItem("year");
+ if(iv!==(b.isbn||"")){delete b.cid;delete b.ed}
  b.country=m;b.genre=f.elements.genre.value;b.isbn=iv;if(yi)b.year=+yi.value||0;editId=null;editDraft=null;
  if((fY!==""&&(b.year||0)!==+fY)||(fG!==""&&b.genre!==fG))fY=fG="";render()});
 $("f").year.value=YEAR;
 $("f").genre.innerHTML=GENRES.map(g=>`<option>${g}</option>`).join("");
 const syncSt=()=>{const r=$("f").status.value==="read";$("f").year.closest("label").hidden=!r;$("f").rating.closest("label").hidden=!r};
 $("f").status.addEventListener("change",syncSt);syncSt();
+/* ---- Book search while typing (Open Library: free, no key) ---- */
+const OLB="https://openlibrary.org",OLF="key,title,author_name,first_publish_year,cover_i,edition_count,number_of_pages_median,subject,ratings_average,ratings_count";
+const SST="Search is powered by Open Library. Pick a result to fill in the details.";
+const sCache=new Map(),openDet=new Set();
+let sTimer=0,sCtl=null,sRes=[],sIdx=-1,pickD=null;
+const nk=k=>String(k).startsWith("/works/")?String(k):"/works/"+k;
+const tx=(id,t)=>{const e=$(id);if(e)e.textContent=t};
+const coverUrl=(id,sz)=>`https://covers.openlibrary.org/b/id/${+id||0}-${sz}.jpg?default=false`;
+const edOf=e=>({isbn:((e.isbn_13||[])[0]||(e.isbn_10||[])[0]||"").replace(/[^0-9Xx]/g,""),cid:(e.covers||[]).find(c=>c>0)||0,pub:String(e.publish_date||"").trim(),pb:(e.publishers||[])[0]||"",fmt:e.physical_format||"",pages:e.number_of_pages||0,lang:String(((e.languages||[])[0]||{}).key||"").split("/").pop()});
+const edText=e=>[e.pub,e.pb,e.fmt,e.pages?e.pages+" pages":"",e.lang&&e.lang!=="eng"?e.lang:"",e.isbn].filter(Boolean).join(" · ");
+const edLabel=e=>[e.pb,e.pub,e.fmt].filter(Boolean).join(", ");
+const cleanDesc=t=>{let s=String(t).split(/\r?\n-{3,}/)[0].replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").replace(/[*_`]/g,"").replace(/\s*\n\s*/g," ").trim();return s.length>700?s.slice(0,697)+"…":s};
+function guessGenre(s){const t=s.join("|").toLowerCase(),has=r=>r.test(t);
+ if(has(/science fiction|sci-fi/))return"Sci-Fi";if(has(/fantasy/))return"Fantasy";
+ if(has(/mystery|detective|crime|thriller/))return"Mystery";if(has(/horror|ghost stor/))return"Horror";
+ if(has(/historical fiction/))return"Historical Fiction";if(has(/romance|love stor/))return"Romance";
+ if(has(/young adult/))return"Young Adult";if(has(/juvenile|children/))return"Children’s";
+ if(has(/memoir|autobiograph|biograph/))return"Memoir";if(has(/classic/))return"Classics";
+ return has(/fiction|novel|stories/)?"Literary Fiction":"Non-fiction"}
+function closeRes(){const ul=$("sres");ul.hidden=true;ul.innerHTML="";sIdx=-1;const t=$("ti");t.setAttribute("aria-expanded","false");t.removeAttribute("aria-activedescendant");tx("sst",SST)}
+function showRes(list){const ul=$("sres");sIdx=-1;
+ ul.innerHTML=list===null?'<li class="none">Book search isn’t available right now. You can still add the book by hand.</li>':list.length?list.map((d,i)=>`<li role="option" id="so${i}" data-i="${i}" aria-selected="false">${d.cover_i?`<img class="th" alt="" loading="lazy" referrerpolicy="no-referrer" src="${coverUrl(d.cover_i,"S")}" onerror="this.style.visibility='hidden'">`:'<span class="th"></span>'}<span><b>${esc(d.title)}</b><small>${esc((d.author_name||[]).slice(0,2).join(", ")||"Unknown author")}${d.first_publish_year?" · "+esc(d.first_publish_year):""}${d.edition_count?" · "+esc(d.edition_count)+" edition"+(d.edition_count>1?"s":""):""}</small></span></li>`).join(""):'<li class="none">No matches yet. You can still add it by hand.</li>';
+ ul.hidden=false;$("ti").setAttribute("aria-expanded","true");tx("sst","")}
+function searchBooks(q){clearTimeout(sTimer);if(sCtl){sCtl.abort();sCtl=null}
+ q=q.trim();if(q.length<3){closeRes();return}
+ if(sCache.has(q)){sRes=sCache.get(q);showRes(sRes);return}
+ sTimer=setTimeout(()=>{const ctl=sCtl=new AbortController();tx("sst","Searching…");
+  fetch(`${OLB}/search.json?limit=8&fields=${OLF}&q=${encodeURIComponent(q)}`,{signal:ctl.signal})
+   .then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+   .then(d=>{if(sCtl!==ctl)return;sRes=(d.docs||[]).filter(x=>x.key&&x.title);sCache.set(q,sRes);showRes(sRes)})
+   .catch(e=>{if(sCtl!==ctl||(e&&e.name==="AbortError"))return;sRes=[];showRes(null)})},300)}
+function choose(i){const d=sRes[i];if(!d)return;const f=$("f");closeRes();
+ const au=(d.author_name||[]).slice(0,3),subj=(d.subject||[]).filter(s=>s.length<40).slice(0,40);
+ pickD={ol:nk(d.key),title:d.title,authors:au,pub:d.first_publish_year||0,pages0:d.number_of_pages_median||0,pages:d.number_of_pages_median||0,ned:d.edition_count||0,subj:subj.slice(0,8),olr:d.ratings_average?Math.round(d.ratings_average*10)/10:0,olc:d.ratings_count||0,cid:d.cover_i||0,eds:null,ed:null,desc:""};
+ f.title.value=d.title;if(au.length)f.author.value=au.join(", ");if(subj.length)f.genre.value=guessGenre(subj);f.isbn.value="";
+ showPick();loadDetails(pickD)}
+function showPick(){const el=$("pick");el.hidden=false;
+ el.innerHTML='<img class="pc" id="pcov" alt="" referrerpolicy="no-referrer" onerror="this.hidden=true"><div class="pi"><h3 id="pt"></h3><p class="meta" id="pa"></p><p class="meta" id="pm"></p><p id="ptg"></p><div class="ds" id="pd"></div><label class="ed" id="ped" hidden>Edition (sets the ISBN and cover)<select id="pes"></select></label><p class="meta" id="pst" role="status"></p><button type="button" class="x" id="pclr">Clear selected book</button></div>';
+ fillPick()}
+function fillPick(){const p=pickD;if(!p||!$("pcov"))return;
+ const im=$("pcov");if(p.cid){im.hidden=false;im.src=coverUrl(p.cid,"L")}else im.hidden=true;
+ tx("pt",p.title);tx("pa",p.authors.join(", "));
+ tx("pm",[p.pub?"First published "+p.pub:"",p.pages?p.pages+" pages":"",p.ned?p.ned+" edition"+(p.ned>1?"s":""):"",p.olr?"★ "+p.olr+(p.olc?" ("+p.olc+" ratings)":""):""].filter(Boolean).join(" · "));
+ const tg=$("ptg");tg.textContent="";p.subj.slice(0,6).forEach(s=>{const sp=document.createElement("span");sp.className="tag";sp.textContent=s;tg.appendChild(sp)});
+ tx("pd",p.desc);$("pd").hidden=!p.desc;
+ const eds=p.eds,sel=$("pes"),lab=$("ped");
+ if(eds&&eds.length){lab.hidden=false;const sig=eds.length+"|"+eds[0].isbn;
+  if(sel.dataset.sig!==sig){sel.innerHTML="";eds.forEach((e,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=edText(e);sel.appendChild(o)});sel.dataset.sig=sig}
+  sel.value=String(Math.max(0,eds.indexOf(p.ed)))}else lab.hidden=true;
+ tx("pst",eds===null?"Loading editions…":eds.length?"":"No edition details found for this book. Its main cover is shown.")}
+function pickEd(p,i){const e=p.eds&&p.eds[i];if(!e)return;p.ed=e;$("f").isbn.value=e.isbn;if(e.cid)p.cid=e.cid;p.pages=e.pages||p.pages0;fillPick()}
+function loadDetails(p){
+ fetch(OLB+p.ol+".json").then(r=>r.ok?r.json():null).then(w=>{if(pickD!==p||!w)return;let t=w.description;t=t&&typeof t==="object"?t.value:t;if(t){p.desc=cleanDesc(t);fillPick()}}).catch(()=>{});
+ fetch(OLB+p.ol+"/editions.json?limit=50").then(r=>r.ok?r.json():null).then(d=>{if(pickD!==p)return;
+  const eds=((d&&d.entries)||[]).map(edOf).filter(x=>x.isbn);eds.sort((a,b)=>((a.lang==="eng"?0:2)+(a.cid?0:1))-((b.lang==="eng"?0:2)+(b.cid?0:1)));
+  p.eds=eds;if(eds.length&&$("f").isbn.value==="")pickEd(p,0);else fillPick()}).catch(()=>{if(pickD===p){p.eds=[];fillPick()}})}
+function detachPick(clr){const p=pickD;pickD=null;const el=$("pick");el.hidden=true;el.innerHTML="";if(clr&&p&&p.ed&&$("f").isbn.value===p.ed.isbn)$("f").isbn.value=""}
+function pickExtra(){const p=pickD;if(!p)return{};const o={ol:p.ol};if(p.pub)o.pub=p.pub;if(p.pages)o.pages=p.pages;if(p.subj.length)o.subj=p.subj.slice(0,8);if(p.desc)o.desc=p.desc;if(p.olr){o.olr=p.olr;if(p.olc)o.olc=p.olc}if(p.cid)o.cid=p.cid;if(p.ed)o.ed=edLabel(p.ed);return o}
+function more(b){const bits=[b.pub?"First published "+b.pub:"",b.pages?b.pages+" pages":"",b.ed||"",b.isbn?"ISBN "+b.isbn:"",b.olr?"Open Library "+b.olr+"★"+(b.olc?" ("+b.olc+")":""):""].filter(Boolean),sj=(b.subj||[]).slice(0,8),ol=/^\/works\/OL\d+W$/.test(b.ol||"")?b.ol:"";
+ if(!bits.length&&!b.desc&&!sj.length&&!ol)return"";
+ return `<details class="more" data-d="${b.id}"${openDet.has(String(b.id))?" open":""}><summary>Details</summary>${bits.length?`<p class="meta">${bits.map(esc).join(" · ")}</p>`:""}${b.desc?`<p class="ds2">${esc(b.desc)}</p>`:""}${sj.length?`<p>${sj.map(s=>`<span class="tag">${esc(s)}</span>`).join("")}</p>`:""}${ol?`<p><a href="https://openlibrary.org${ol}" target="_blank" rel="noopener">View on Open Library</a></p>`:""}</details>`}
+document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.matches&&d.matches("details.more")){const id=String(d.dataset.d);d.open?openDet.add(id):openDet.delete(id)}},true);
+(()=>{const ti=$("ti"),ul=$("sres");tx("sst",SST);
+ ti.addEventListener("input",()=>{if(pickD&&ti.value.trim()!==pickD.title)detachPick(true);searchBooks(ti.value)});
+ ti.addEventListener("keydown",e=>{if(ul.hidden)return;const n=sRes.length;
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){if(!n)return;e.preventDefault();sIdx=(sIdx+(e.key==="ArrowDown"?1:-1)+n)%n;[...ul.children].forEach((li,i)=>li.setAttribute("aria-selected",String(i===sIdx)));ti.setAttribute("aria-activedescendant","so"+sIdx);if(ul.children[sIdx].scrollIntoView)ul.children[sIdx].scrollIntoView({block:"nearest"})}
+  else if(e.key==="Enter"&&sIdx>=0){e.preventDefault();choose(sIdx)}
+  else if(e.key==="Escape")closeRes()});
+ ul.addEventListener("mousedown",e=>e.preventDefault());
+ ul.addEventListener("click",e=>{const li=e.target.closest("li[data-i]");if(li)choose(+li.dataset.i)});
+ document.addEventListener("click",e=>{if(!e.target.closest(".sw"))closeRes();if(e.target.id==="pclr")detachPick(true)});
+ document.addEventListener("change",e=>{if(e.target.id==="pes"&&pickD)pickEd(pickD,+e.target.value)});
+ $("f").isbn.addEventListener("input",e=>{const p=pickD;if(p&&p.ed&&e.target.value.replace(/[^0-9Xx]/g,"")!==p.ed.isbn){p.ed=null;p.cid=0;p.pages=p.pages0;fillPick()}})})();
 $("cl").innerHTML=Object.keys(CO).sort().map(c=>`<option value="${c}">`).join("");
 $("f").addEventListener("submit",e=>{e.preventDefault();const f=e.target,c=f.country.value.trim();
- const match=Object.keys(CO).find(k=>k.toLowerCase()===c.toLowerCase());
- if(!match){f.country.setCustomValidity("Pick a country from the list");f.country.reportValidity();setTimeout(()=>f.country.setCustomValidity(""),2000);return}
- const want=f.status.value!=="read";
- books.push({id:Date.now(),title:f.title.value.trim(),author:f.author.value.trim(),country:match,genre:f.genre.value,status:f.status.value,rating:want?0:+f.rating.value,year:want?0:+f.year.value||YEAR,isbn:f.isbn.value.replace(/[^0-9Xx]/g,"")});
+ const match=c?Object.keys(CO).find(k=>k.toLowerCase()===c.toLowerCase()):"";
+ if(c&&!match){f.country.setCustomValidity("Pick a country from the list");f.country.reportValidity();setTimeout(()=>f.country.setCustomValidity(""),2000);return}
+ const want=f.status.value!=="read",x=pickExtra();
+ books.push({id:Date.now(),title:f.title.value.trim(),author:f.author.value.trim(),country:match,genre:f.genre.value,status:f.status.value,rating:want?0:+f.rating.value,year:want?0:+f.year.value||YEAR,isbn:f.isbn.value.replace(/[^0-9Xx]/g,""),...x});
  fY=fG="";tab=f.status.value;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===tab));
- f.title.value=f.author.value=f.country.value=f.isbn.value="";render()});
+ f.title.value=f.author.value=f.country.value=f.isbn.value="";detachPick(false);closeRes();render()});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-r],[data-del],[data-done],[data-want],[data-start],.tabs [data-t],.pin,.cty.has");if(!t)return;
  if(t.dataset.r){const b=books.find(x=>x.id==t.dataset.id);if(b){b.rating=+t.dataset.r;render()}}
  else if(t.dataset.del){books=books.filter(x=>x.id!=t.dataset.del);render()}
@@ -275,7 +364,7 @@ $("csvgo").addEventListener("click",()=>{importCSV($("csvtxt").value);});
 function hue(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h}
 function cov(b,id){const lab=esc(b.title);
  if(b.cover)return `<button class="cov" data-cov="${id}" title="Change cover" aria-label="Change cover for ${lab}"><img src="${b.cover}" alt="Cover of ${lab}"></button>`;
- const st=`style="--h:${hue(b.title+(b.author||""))}"`,inner=`<span>${lab}</span><small>${esc(b.author||"")}</small>`+`<img class="ol" data-t="${lab}" data-a="${esc(b.author||"")}" ${b.isbn?`src="https://covers.openlibrary.org/b/isbn/${b.isbn}-M.jpg?default=false"`:""} alt="" referrerpolicy="no-referrer" onerror="olFb(this)" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`;
+ const st=`style="--h:${hue(b.title+(b.author||""))}"`,inner=`<span>${lab}</span><small>${esc(b.author||"")}</small>`+`<img class="ol" data-t="${lab}" data-a="${esc(b.author||"")}" ${b.cid?`src="https://covers.openlibrary.org/b/id/${+b.cid||0}-M.jpg?default=false"`:b.isbn?`src="https://covers.openlibrary.org/b/isbn/${b.isbn}-M.jpg?default=false"`:""} alt="" referrerpolicy="no-referrer" onerror="olFb(this)" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`;
  return id?`<button class="cov gen" ${st} data-cov="${id}" title="Add your own cover" aria-label="Add a cover for ${lab}">${inner}</button>`:`<div class="cov gen" ${st} aria-hidden="true">${inner}</div>`}
 let covId=null;const cf=document.createElement("input");cf.type="file";cf.accept="image/*";cf.hidden=true;document.body.appendChild(cf);
 document.addEventListener("click",e=>{const t=e.target.closest("[data-cov],[data-nocov]");if(!t)return;
